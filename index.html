@@ -48,10 +48,7 @@
     .card.skipped { opacity: .58; border-style: dashed; }
     .card.skipped .title { text-decoration: line-through; }
     .card.now { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(99,102,241,.35); }
-    .break-pill {
-      text-align: center; font-size: 12px; color: var(--muted);
-      padding: 4px 0 8px; letter-spacing: .2px;
-    }
+    .break-pill { text-align: center; font-size: 12px; color: var(--muted); padding: 4px 0 8px; }
     .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .tag { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; }
     .tag.lec { background: rgba(239,68,68,.18); color: var(--lec); }
@@ -68,10 +65,10 @@
     .view { display: none; } .view.active { display: block; }
     dialog {
       background: var(--card); color: var(--text); border: 1px solid var(--border);
-      border-radius: 16px; padding: 18px; width: min(94vw, 520px); margin: auto; max-height: 90vh; overflow-y: auto;
+      border-radius: 16px; padding: 18px; width: min(94vw, 540px); margin: auto; max-height: 90vh; overflow-y: auto;
     }
-    dialog::backdrop { background: rgba(0,0,0,.78); }
-    input, textarea {
+    dialog::backdrop { background: rgba(0,0,0,.82); }
+    input, textarea, select {
       width: 100%; background: #111318; border: 1px solid var(--border); color: var(--text);
       padding: 9px 11px; border-radius: 8px; margin: 4px 0 11px; font-size: 14px;
     }
@@ -80,6 +77,11 @@
     .pill { background: #111318; padding: 9px 6px; border-radius: 10px; text-align: center; font-size: 12px; border: 1px solid var(--border); }
     .pill strong { display: block; font-size: 16px; margin-top: 2px; }
     .file-item { display: flex; justify-content: space-between; align-items: center; background: #111318; padding: 8px 10px; border-radius: 8px; margin-top: 6px; font-size: 13px; gap: 8px; }
+    .thumb { width: 42px; height: 42px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); cursor: pointer; flex-shrink: 0; }
+    #imgPreview { max-width: 100%; max-height: 75vh; display: block; margin: 0 auto 12px; border-radius: 10px; }
+    .link-chip { background: #111318; border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; margin-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .link-chip.active { border-color: var(--accent); }
+    .status-msg { font-size: 13px; padding: 8px 10px; border-radius: 8px; background: #111318; margin-top: 8px; color: #fbbf24; display: none; }
   </style>
 </head>
 <body>
@@ -87,7 +89,8 @@
 <header>
   <div class="brand">🎓 Пары и Скипы</div>
   <div class="row">
-    <button class="primary" id="syncBtn" onclick="syncETIS()">🔄 ЕТИС</button>
+    <button onclick="openLinkDlg()">🔗 Ссылка</button>
+    <button class="primary" id="syncBtn" onclick="syncETIS()">🔄 Обновить</button>
     <label class="file-btn">📂 .ics <input type="file" accept=".ics" hidden onchange="loadFileICS(event)" /></label>
   </div>
 </header>
@@ -101,6 +104,7 @@
       <div class="row">
         <input type="date" id="datePicker" onchange="setDate(this.value)" />
         <button onclick="goToday()">Сегодня</button>
+        <button onclick="openAddPair()">➕ Пара</button>
         <button onclick="skipWholeDay()">🚫 Весь день</button>
       </div>
       <button onclick="shiftDay(1)">След. ▶</button>
@@ -127,15 +131,36 @@
     <input type="number" id="setPrep" onchange="saveSettings()" />
     <label>Время на дорогу до корпуса (минут)</label>
     <input type="number" id="setRoad" onchange="saveSettings()" />
-    <label>Ссылка iCal из ЕТИС ПГНИУ</label>
-    <input type="text" id="setUrl" onchange="saveSettings()" />
+    <label>Активная ссылка iCal из ЕТИС ПГНИУ</label>
+    <input type="url" id="setUrl" placeholder="https://ical.psu.ru/calendars/..." />
+    <div class="row" style="margin-bottom:14px;justify-content:flex-start">
+      <button class="primary" onclick="applySettingsUrl()">💾 Сохранить ссылку и загрузить</button>
+      <button onclick="openLinkDlg()">📋 Список ссылок</button>
+    </div>
     <div class="row" style="margin-top:10px;justify-content:flex-start">
-      <button onclick="exportBackup()">📤 Скачать резервную копию (JSON)</button>
-      <label class="file-btn">📥 Восстановить из JSON <input type="file" accept=".json" hidden onchange="importBackup(event)" /></label>
+      <button onclick="exportBackup()">📤 Скачать бэкап (JSON)</button>
+      <label class="file-btn">📥 Восстановить бэкап <input type="file" accept=".json" hidden onchange="importBackup(event)" /></label>
       <button onclick="clearAllData()" style="color:#ef4444">🗑 Сбросить всё</button>
     </div>
   </section>
 </main>
+
+<dialog id="linkDlg">
+  <h3 style="margin-bottom:6px">🔗 Ссылка на расписание ЕТИС ПГНИУ</h3>
+  <p class="meta" style="margin-bottom:10px">Вставь ссылку iCal из личного кабинета ЕТИС или выбери сохранённую.</p>
+  <label>Название (например: Моя группа)</label>
+  <input id="newLinkName" placeholder="Моя группа ПГНИУ" />
+  <label>URL-ссылка iCal (.ics)</label>
+  <input type="url" id="newLinkUrl" placeholder="https://ical.psu.ru/calendars/..." />
+  <div class="row" style="margin-bottom:10px;justify-content:flex-start">
+    <button onclick="pasteLinkFromClipboard()">📋 Вставить из буфера</button>
+    <button class="primary" onclick="saveAndLoadLink()">💾 Сохранить и загрузить</button>
+  </div>
+  <div id="syncStatus" class="status-msg"></div>
+  <label style="display:block;margin-top:12px">Сохранённые ссылки:</label>
+  <div id="savedLinksList"></div>
+  <button style="margin-top:14px;width:100%;justify-content:center" onclick="document.getElementById('linkDlg').close()">Закрыть</button>
+</dialog>
 
 <dialog id="pairDlg">
   <h3 id="dlgTitle" style="margin-bottom:10px"></h3>
@@ -147,52 +172,55 @@
   <textarea id="fHw" rows="2" placeholder="Что задали на дом..."></textarea>
   <label>Что отработать (долг при пропуске)</label>
   <textarea id="fDebt" rows="2" placeholder="Конспект, лаба, тест..."></textarea>
-  <div class="row" style="margin-top:6px">
-    <button class="primary" onclick="savePairMeta()">💾 Сохранить</button>
-    <button onclick="document.getElementById('pairDlg').close()">Закрыть</button>
-  </div>
-</dialog>
-
-<dialog id="subjDlg">
-  <h3 id="sDlgTitle"></h3>
-  <div class="pills" id="sDlgStats"></div>
-  <label>Текстовый конспект по предмету</label>
-  <textarea id="sNote" rows="4" placeholder="Формулы, требования преподавателя, заметки..."></textarea>
-  <div class="row" style="margin-bottom:10px">
-    <button class="primary" onclick="saveSubjNote()">💾 Сохранить конспект</button>
-    <label class="file-btn">📎 Загрузить файл (.docx, .pdf, .png, .gif)
-      <input type="file" hidden onchange="uploadSubjFile(event)" />
-    </label>
-  </div>
-  <label>Локальные файлы предмета (IndexedDB)</label>
-  <div id="sFilesList"></div>
-  <button style="margin-top:14px;width:100%;justify-content:center" onclick="document.getElementById('subjDlg').close()">Закрыть</button>
-</dialog>
-
-<nav>
-  <button class="active" onclick="tab('sched', this)">📅 Пары</button>
-  <button onclick="tab('skips', this)">🚫 Пропуски</button>
-  <button onclick="tab('subjs', this)">📚 Предметы</button>
-  <button onclick="tab('sets', this)">⚙️ Настройки</button>
-</nav>
-
-<script>
-(function initPWA() {
-  const iconSvg = `<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#0f1115"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="260">🎓</text></svg>`;
-  const iconUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(iconSvg)));
-  const manifest = {
-    name: 'Пары и Скипы — ПГНИУ',
-    short_name: 'Пары и Скипы',
-    start_url: location.href,
-    display: 'standalone',
-    background_color: '#0f1115',
-    theme_color: '#0f1115',
-    icons: [{ src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }]
-  };
-  const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
 Используйте код с осторожностью.
+💾 Сохранить
+🗑 Удалить пару
+Закрыть
+
+Добавить пару вручную
+Предмет
+Тип занятия
+Лекция (красный)
+Практика (синий)
+Лабораторная (зелёный)
+Номер пары (сетка ПГНИУ)
+1 пара (08:00–09:35)
+2 пара (09:45–11:20)
+3 пара (11:30–13:05)
+4 пара (13:30–15:05)
+5 пара (15:15–16:50)
+6 пара (17:00–18:35)
+Аудитория / корпус
+Преподаватель
+➕ Добавить
+Отмена
+
+Текстовый конспект по предмету
+💾 Сохранить конспект
+📎 Загрузить файл (.docx, .pdf, .png, .gif)
+Локальные файлы предмета (нажми на картинку для просмотра)
+Закрыть
+Закрыть
+📅 Пары
+🚫 Пропуски
+📚 Предметы
+⚙️ Настройки
+(function initPWA() {
+const iconSvg = <svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#0f1115"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="260">🎓</text></svg>;
+const iconUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(iconSvg)));
+const manifest = {
+name: 'Пары и Скипы — ПГНИУ',
+short_name: 'Пары и Скипы',
+start_url: location.href,
+display: 'standalone',
+background_color: '#0f1115',
+theme_color: '#0f1115',
+icons: [{ src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }]
+};
+const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
 document.getElementById('pwa-manifest').href = URL.createObjectURL(blob);
 })();
+const DEFAULT_URL = 'https://ical.psu.ru/calendars/ASRI9ZKJCTCNLIF5';
 const BELLS = {
 '08:00': { n: 1, e: '09:35' }, '09:45': { n: 2, e: '11:20' }, '11:30': { n: 3, e: '13:05' },
 '13:30': { n: 4, e: '15:05' }, '15:15': { n: 5, e: '16:50' }, '17:00': { n: 6, e: '18:35' }
@@ -204,10 +232,14 @@ lab:   { label: 'Лабораторная', cls: 'lab' }
 };
 let state = JSON.parse(localStorage.getItem('psu_skips_v2') || 'null') || {
 events: [],
+customEvents: [],
 meta: {},
 subjNotes: {},
-settings: { prep: 45, road: 35, url: 'https://ical.psu.ru/calendars/ASRI9ZKJCTCNLIF5' }
+savedLinks: [{ name: 'ЕТИС ПГНИУ (основная)', url: DEFAULT_URL }],
+settings: { prep: 45, road: 35, url: DEFAULT_URL }
 };
+if (!state.customEvents) state.customEvents = [];
+if (!state.savedLinks) state.savedLinks = [{ name: 'ЕТИС ПГНИУ', url: state.settings.url || DEFAULT_URL }];
 function todayISO() {
 const d = new Date();
 return ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')};
@@ -219,6 +251,9 @@ let onlyDebts = false;
 function save() {
 localStorage.setItem('psu_skips_v2', JSON.stringify(state));
 }
+function allEvents() {
+return [...state.events, ...state.customEvents].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+}
 function toMins(hhmm) {
 const [h, m] = hhmm.split(':').map(Number);
 return h * 60 + m;
@@ -226,6 +261,66 @@ return h * 60 + m;
 function fmtMins(m) {
 m = ((m % 1440) + 1440) % 1440;
 return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+}
+// === Менеджер ссылок ЕТИС ===
+function openLinkDlg() {
+document.getElementById('newLinkName').value = '';
+document.getElementById('newLinkUrl').value = state.settings.url || '';
+const st = document.getElementById('syncStatus');
+st.style.display = 'none';
+renderSavedLinks();
+document.getElementById('linkDlg').showModal();
+}
+async function pasteLinkFromClipboard() {
+try {
+const txt = await navigator.clipboard.readText();
+if (txt) document.getElementById('newLinkUrl').value = txt.trim();
+} catch {
+alert('Разреши вставку из буфера или вставь ссылку долгим нажатием в поле.');
+}
+}
+function renderSavedLinks() {
+const box = document.getElementById('savedLinksList');
+box.innerHTML = state.savedLinks.map((item, idx) => {
+const isAct = item.url === state.settings.url;
+return  <div class="link-chip ${isAct ? 'active' : ''}"> <div style="overflow:hidden"> <div style="font-weight:700;font-size:13px">${item.name} ${isAct ? '✅' : ''}</div> <div class="meta" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${item.url}</div> </div> <div class="row" style="flex-shrink:0"> <button class="primary" onclick="selectSavedLink(${idx})">Выбрать</button> <button onclick="deleteSavedLink(${idx})" style="color:#ef4444">✕</button> </div> </div>;
+}).join('');
+}
+async function saveAndLoadLink() {
+const url = document.getElementById('newLinkUrl').value.trim();
+const name = document.getElementById('newLinkName').value.trim() || ('Расписание #' + (state.savedLinks.length + 1));
+if (!url.startsWith('http')) return alert('Введи корректную ссылку, начинающуюся с http:// или https://');
+state.settings.url = url;
+if (!state.savedLinks.some(x => x.url === url)) {
+state.savedLinks.unshift({ name, url });
+}
+save();
+renderSavedLinks();
+await syncETIS(true);
+}
+async function selectSavedLink(idx) {
+const item = state.savedLinks[idx];
+if (!item) return;
+state.settings.url = item.url;
+document.getElementById('newLinkUrl').value = item.url;
+save();
+renderSavedLinks();
+await syncETIS(true);
+}
+function deleteSavedLink(idx) {
+state.savedLinks.splice(idx, 1);
+save();
+renderSavedLinks();
+}
+function applySettingsUrl() {
+const url = document.getElementById('setUrl').value.trim();
+if (!url.startsWith('http')) return alert('Введи корректную ссылку!');
+state.settings.url = url;
+if (!state.savedLinks.some(x => x.url === url)) {
+state.savedLinks.unshift({ name: 'ЕТИС ПГНИУ', url });
+}
+save();
+syncETIS(false);
 }
 // === IndexedDB ===
 function openDB() {
@@ -291,32 +386,51 @@ loc: get('LOCATION').replace(/^ПГНИУ,\s*/, '')
 }
 return res.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
 }
-async function syncETIS() {
+function setStatus(msg, isErr = false) {
+const st = document.getElementById('syncStatus');
+if (!st) return;
+st.style.display = 'block';
+st.style.color = isErr ? '#ef4444' : '#22c55e';
+st.textContent = msg;
+}
+async function syncETIS(fromModal = false) {
 const btn = document.getElementById('syncBtn');
 btn.textContent = '⏳ Загрузка...';
-const url = state.settings.url.trim();
+const url = (state.settings.url || '').trim();
+if (!url) {
+btn.textContent = '🔄 Обновить';
+openLinkDlg();
+return;
+}
+if (fromModal) setStatus('⏳ Подключаюсь к ЕТИС ПГНИУ...');
 const proxies = [
 u => 'allorigins.win' + encodeURIComponent(u),
-u => 'corsproxy.io?' + encodeURIComponent(u)
+u => 'corsproxy.io?' + encodeURIComponent(u),
+u => 'codetabs.com' + encodeURIComponent(u),
+u => u
 ];
-for (const makeUrl of proxies) {
+for (let i = 0; i < proxies.length; i++) {
 try {
-const r = await fetch(makeUrl(url));
+if (fromModal) setStatus(⏳ Попытка ${i + 1} из ${proxies.length}...);
+const r = await fetch(proxiesi);
 if (!r.ok) continue;
 const text = await r.text();
 if (!text.includes('BEGIN:VCALENDAR')) continue;
 state.events = parseICS(text);
-if (state.events.length && !state.events.some(e => e.date === curDate)) {
+if (state.events.length && !allEvents().some(e => e.date === curDate)) {
 curDate = state.events[0].date;
 }
 save(); renderAll();
-btn.textContent = '🔄 ЕТИС';
-alert(Готово! Загружено пар: ${state.events.length});
+btn.textContent = '🔄 Обновить';
+if (fromModal) setStatus(✅ Успешно! Загружено пар: ${state.events.length});
+else alert(Готово! Загружено пар: ${state.events.length});
 return;
 } catch (_) {}
 }
-btn.textContent = '🔄 ЕТИС';
-alert('Не удалось скачать через CORS-прокси. Загрузи .ics вручную кнопкой «📂 .ics».');
+btn.textContent = '🔄 Обновить';
+const errTxt = '❌ ЕТИС заблокировал автозагрузку через прокси. Открой ссылку в браузере, скачай .ics и нажми «📂 .ics».';
+if (fromModal) setStatus(errTxt, true);
+else alert(errTxt);
 }
 function loadFileICS(ev) {
 const f = ev.target.files[0];
@@ -324,7 +438,7 @@ if (!f) return;
 const r = new FileReader();
 r.onload = () => {
 state.events = parseICS(r.result);
-if (state.events.length && !state.events.some(e => e.date === curDate)) {
+if (state.events.length && !allEvents().some(e => e.date === curDate)) {
 curDate = state.events[0].date;
 }
 save(); renderAll();
@@ -339,7 +453,7 @@ const now = new Date();
 const nowM = now.getHours() * 60 + now.getMinutes();
 const active = day.filter(e => !state.meta[e.uid]?.skipped);
 if (curDate !== todayISO()) {
-bar.innerHTML = <span>📅 Просмотр расписания на <b>${curDate}</b></span><span>Активных пар: <b>${active.length}</b></span>;
+bar.innerHTML = <span>📅 Дата: <b>${curDate}</b></span><span>Активных пар: <b>${active.length}</b></span>;
 return;
 }
 if (!active.length) {
@@ -349,7 +463,7 @@ return;
 const current = active.find(e => nowM >= toMins(e.start) && nowM <= toMins(e.end));
 if (current) {
 const left = toMins(current.end) - nowM;
-bar.innerHTML = <span>🔥 Идёт <b>${current.num} пара</b> (${current.subj})</span><span>До конца: <b>${left} мин.</b></span>;
+bar.innerHTML = <span>🔥 Идёт <b>${current.num} пара</b> (${current.subj})</span><span>До звонка: <b>${left} мин.</b></span>;
 return;
 }
 const next = active.find(e => toMins(e.start) > nowM);
@@ -363,7 +477,7 @@ bar.innerHTML = <span>✅ Все пары на сегодня закончили
 }
 function renderSched() {
 document.getElementById('datePicker').value = curDate;
-const day = state.events.filter(e => e.date === curDate);
+const day = allEvents().filter(e => e.date === curDate);
 const firstActive = day.find(e => !state.meta[e.uid]?.skipped);
 const ab = document.getElementById('alarmBox');
 if (firstActive) {
@@ -376,8 +490,12 @@ ab.innerHTML = <div class="alarm-val">😴 Спи спокойно — акти�
 }
 updateLiveBar(day);
 const list = document.getElementById('schedList');
+if (!allEvents().length) {
+list.innerHTML =  <div class="card" style="text-align:center;padding:22px"> <div style="font-size:16px;font-weight:700;margin-bottom:6px">Расписание пока не загружено</div> <div class="meta" style="margin-bottom:14px">Добавь ссылку iCal из ЕТИС ПГНИУ или загрузи файл .ics</div> <div class="row" style="justify-content:center"> <button class="primary" onclick="openLinkDlg()">🔗 Добавить ссылку ЕТИС</button> <button onclick="syncETIS()">🔄 Загрузить по текущей</button> </div> </div>;
+return;
+}
 if (!day.length) {
-list.innerHTML = 'На эту дату пар нет. Нажми «🔄 ЕТИС» или выбери другую дату.';
+list.innerHTML = 'На эту дату пар нет. Выбери другую дату или нажми «➕ Пара».';
 return;
 }
 const nowM = new Date().getHours() * 60 + new Date().getMinutes();
@@ -393,7 +511,7 @@ if (gap > 0) {
 breakHtml = <div class="break-pill">☕ ${gap >= 60 ? 'Окно' : 'Перемена'}: ${gap} мин.</div>;
 }
 }
-return <div class="card ${m.skipped ? 'skipped' : ''} ${isNow ? 'now' : ''}"> <div class="row"> <strong>${e.num} пара · ${e.start}–${e.end}</strong> <span class="tag ${t.cls}">${t.label}</span> </div> <div class="title" style="font-size:16px;font-weight:700;margin-top:6px">${e.subj}</div> <div class="meta">📍 ${e.loc || 'Аудитория не указана'} · 👤 ${e.teacher || '—'}</div> ${(m.num || m.topic || m.hw || m.debt) ?
+return <div class="card ${m.skipped ? 'skipped' : ''} ${isNow ? 'now' : ''}"> <div class="row"> <strong>${e.num} пара · ${e.start}–${e.end} ${e.custom ? '· 📌 Своя' : ''}</strong> <span class="tag ${t.cls}">${t.label}</span> </div> <div class="title" style="font-size:16px;font-weight:700;margin-top:6px">${e.subj}</div> <div class="meta">📍 ${e.loc || 'Аудитория не указана'} · 👤 ${e.teacher || '—'}</div> ${(m.num || m.topic || m.hw || m.debt) ?
 
 ${m.num ? <b>${m.num}</b>  : ''}${m.topic || ''}
 ${m.hw ? <br>📝 <b>ДЗ:</b> ${m.hw} : ''}
@@ -401,12 +519,39 @@ ${m.debt ? <br>⚠️ <b>Отработать:</b> ${m.debt} : ''}
  : ''} <div class="row" style="margin-top:10px;justify-content:flex-start"> <button onclick="openPair('${e.uid}')">✏️ Карточка / ДЗ</button> <button onclick="toggleSkip('${e.uid}')">${m.skipped ? '↩️ Вернуть пару' : '🚫 Пропустить / отдохнуть'}</button> </div> </div>${breakHtml};
 }).join('');
 }
+function openAddPair() {
+document.getElementById('apSubj').value = '';
+document.getElementById('apLoc').value = '';
+document.getElementById('apTeacher').value = '';
+document.getElementById('addPairDlg').showModal();
+}
+function saveNewPair() {
+const subj = document.getElementById('apSubj').value.trim();
+if (!subj) return alert('Введи название предмета!');
+const start = document.getElementById('apBell').value;
+const bell = BELLS[start];
+state.customEvents.push({
+uid: 'custom_' + Date.now(),
+date: curDate,
+start,
+end: bell.e,
+num: bell.n,
+subj,
+type: document.getElementById('apType').value,
+loc: document.getElementById('apLoc').value.trim(),
+teacher: document.getElementById('apTeacher').value.trim(),
+custom: true
+});
+save();
+document.getElementById('addPairDlg').close();
+renderAll();
+}
 function toggleSkip(uid) {
 state.meta[uid] = { ...(state.meta[uid] || {}), skipped: !state.meta[uid]?.skipped };
 save(); renderAll();
 }
 function skipWholeDay() {
-const day = state.events.filter(e => e.date === curDate);
+const day = allEvents().filter(e => e.date === curDate);
 if (!day.length) return;
 const allSkipped = day.every(e => state.meta[e.uid]?.skipped);
 day.forEach(e => {
@@ -416,14 +561,22 @@ save(); renderAll();
 }
 function openPair(uid) {
 activeUid = uid;
-const e = state.events.find(x => x.uid === uid);
+const e = allEvents().find(x => x.uid === uid);
 const m = state.meta[uid] || {};
 document.getElementById('dlgTitle').textContent = ${e.subj} (${e.date});
 document.getElementById('fNum').value = m.num || '';
 document.getElementById('fTopic').value = m.topic || '';
 document.getElementById('fHw').value = m.hw || '';
 document.getElementById('fDebt').value = m.debt || '';
+document.getElementById('delCustomBtn').style.display = e.custom ? 'inline-flex' : 'none';
 document.getElementById('pairDlg').showModal();
+}
+function deleteCustomPair() {
+state.customEvents = state.customEvents.filter(x => x.uid !== activeUid);
+delete state.meta[activeUid];
+save();
+document.getElementById('pairDlg').close();
+renderAll();
 }
 function savePairMeta() {
 state.meta[activeUid] = {
@@ -444,7 +597,7 @@ document.getElementById('debtFilterBtn').textContent = onlyDebts ? 'Фильтр
 renderSkips();
 }
 function renderSkips() {
-let skipped = state.events.filter(e => state.meta[e.uid]?.skipped);
+let skipped = allEvents().filter(e => state.meta[e.uid]?.skipped);
 if (onlyDebts) skipped = skipped.filter(e => !state.meta[e.uid]?.worked);
 const box = document.getElementById('skipsList');
 if (!skipped.length) {
@@ -464,7 +617,7 @@ save(); renderAll();
 // === Предметы и IndexedDB ===
 function renderSubjs() {
 const map = {};
-for (const e of state.events) {
+for (const e of allEvents()) {
 if (!map[e.subj]) map[e.subj] = { total: 0, lec: 0, pract: 0, lab: 0 };
 map[e.subj].total++;
 if (state.meta[e.uid]?.skipped) map[e.subj][e.type]++;
@@ -479,18 +632,24 @@ box.innerHTML = names.map(name => {
 const s = map[name];
 const sumSkips = s.lec + s.pract + s.lab;
 const att = s.total ? Math.round(((s.total - sumSkips) / s.total) * 100) : 100;
+const maxSkips75 = Math.floor(s.total * 0.25);
+const reserve = maxSkips75 - sumSkips;
 const safeName = name.replace(/'/g, "\'");
-return  <div class="card" style="cursor:pointer" onclick="openSubj('${safeName}')"> <div class="row"> <strong style="font-size:16px">${name}</strong> <span style="font-weight:800;color:${att >= 75 ? '#22c55e' : '#ef4444'}">${att}%</span> </div> <div class="meta" style="margin-top:6px"> Всего пар: ${s.total} · Пропусков: <b>${sumSkips}</b> (<span style="color:var(--lec)">Лек: ${s.lec}</span>, <span style="color:var(--pract)">Практ: ${s.pract}</span>, <span style="color:var(--lab)">Лаб: ${s.lab}</span>) </div> </div>;
+return <div class="card" style="cursor:pointer" onclick="openSubj('${safeName}')"> <div class="row"> <strong style="font-size:16px">${name}</strong> <span style="font-weight:800;color:${att >= 75 ? '#22c55e' : '#ef4444'}">${att}%</span> </div> <div class="meta" style="margin-top:6px"> Всего: ${s.total} · Пропусков: <b>${sumSkips}</b> (<span style="color:var(--lec)">Лек: ${s.lec}</span>, <span style="color:var(--pract)">Практ: ${s.pract}</span>, <span style="color:var(--lab)">Лаб: ${s.lab}</span>) · ${reserve >= 0 ?Запас до 75%: ${reserve} пар:Перебор: ${Math.abs(reserve)} пар} </div> </div>;
 }).join('');
 }
 async function openSubj(name) {
 activeSubj = name;
-const subEvents = state.events.filter(e => e.subj === name);
+const subEvents = allEvents().filter(e => e.subj === name);
 const c = { lec: 0, pract: 0, lab: 0 };
 subEvents.forEach(e => { if (state.meta[e.uid]?.skipped) c[e.type]++; });
 const sum = c.lec + c.pract + c.lab;
 const att = subEvents.length ? Math.round(((subEvents.length - sum) / subEvents.length) * 100) : 100;
+const reserve = Math.floor(subEvents.length * 0.25) - sum;
 document.getElementById('sDlgTitle').textContent = name;
+document.getElementById('sSkipReserve').innerHTML = reserve >= 0
+? Можно ещё пропустить без падения ниже 75%: <b>${reserve} пар</b>
+: <span style="color:#ef4444">Порог 75% превышен на ${Math.abs(reserve)} пар</span>;
 document.getElementById('sDlgStats').innerHTML = <div class="pill" style="color:var(--lec)">Лекции<strong>${c.lec}</strong></div> <div class="pill" style="color:var(--pract)">Практики<strong>${c.pract}</strong></div> <div class="pill" style="color:var(--lab)">Лаб.<strong>${c.lab}</strong></div> <div class="pill">Посещ.<strong>${att}%</strong></div>;
 document.getElementById('sNote').value = state.subjNotes[name] || '';
 await renderSubjFiles();
@@ -522,7 +681,19 @@ if (!files.length) {
 list.innerHTML = 'Файлов по предмету пока нет.';
 return;
 }
-list.innerHTML = files.map(f =>  <div class="file-item"> <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"> 📄 ${f.name} <span class="meta">(${Math.round(f.size / 1024)} КБ)</span> </span> <div class="row" style="flex-shrink:0"> <button onclick="downloadSubjFile(${f.id})">⬇️</button> <button onclick="removeSubjFile(${f.id})" style="color:#ef4444">✕</button> </div> </div>).join('');
+list.innerHTML = files.map(f => {
+const isImg = (f.type && f.type.startsWith('image/')) || /.(png|jpe?g|gif|webp)$/i.test(f.name);
+const thumbUrl = isImg ? URL.createObjectURL(f.blob) : '';
+return <div class="file-item"> <div class="row" style="overflow:hidden;flex-wrap:nowrap"> ${isImg ?: '<span>📄</span>'} <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"> ${f.name} <span class="meta">(${Math.round(f.size / 1024)} КБ)</span> </span> </div> <div class="row" style="flex-shrink:0"> ${isImg ?👁 : ''} <button onclick="downloadSubjFile(${f.id})">⬇️</button> <button onclick="removeSubjFile(${f.id})" style="color:#ef4444">✕</button> </div> </div>;
+}).join('');
+}
+async function previewSubjImg(id) {
+const files = await dbGetFiles(activeSubj);
+const f = files.find(x => x.id === id);
+if (!f) return;
+document.getElementById('imgTitle').textContent = f.name;
+document.getElementById('imgPreview').src = URL.createObjectURL(f.blob);
+document.getElementById('imgDlg').showModal();
 }
 async function downloadSubjFile(id) {
 const files = await dbGetFiles(activeSubj);
@@ -556,6 +727,8 @@ try {
 const parsed = JSON.parse(r.result);
 if (parsed && parsed.events && parsed.settings) {
 state = parsed;
+if (!state.customEvents) state.customEvents = [];
+if (!state.savedLinks) state.savedLinks = [];
 save(); renderAll();
 alert('Резервная копия восстановлена!');
 }
@@ -605,7 +778,7 @@ renderSubjs();
 }
 setInterval(() => {
 if (document.getElementById('v-sched').classList.contains('active')) {
-updateLiveBar(state.events.filter(e => e.date === curDate));
+updateLiveBar(allEvents().filter(e => e.date === curDate));
 }
 }, 30000);
 renderAll();

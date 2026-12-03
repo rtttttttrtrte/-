@@ -7,527 +7,6 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Пары и Скипы — ПГНИУ</title>
-  <style>
-    :root {
-      --bg: #0f1115; --card: #181b22; --card2: #12151b; --border: #2a2f3a;
-      --text: #f3f4f6; --muted: #9ca3af; --accent: #6366f1;
-      --lec: #ef4444; --pract: #3b82f6; --lab: #22c55e;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 84px; }
-    header {
-      position: sticky; top: 0; z-index: 15; background: rgba(15,17,21,.95);
-      backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
-      padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
-    }
-    .brand { font-weight: 800; font-size: 18px; letter-spacing: -.3px; }
-    button, .file-btn {
-      background: var(--card); color: var(--text); border: 1px solid var(--border);
-      padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: .15s;
-    }
-    button:active, .file-btn:active { transform: scale(.97); }
-    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    button.done { background: rgba(34,197,94,.16); border-color: var(--lab); color: var(--lab); }
-    main { max-width: 860px; margin: 0 auto; padding: 16px; }
-    .alarm {
-      background: linear-gradient(135deg, #1d2230, #151821); border: 1px solid var(--border);
-      border-radius: 14px; padding: 14px 16px; margin-bottom: 14px;
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
-    }
-    .alarm-val { font-size: 21px; font-weight: 800; color: #fbbf24; }
-    .date-nav { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
-    .date-nav input[type="date"] { width: auto; margin: 0; padding: 7px 10px; font-weight: 700; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 11px; }
-    .card.skipped { opacity: .58; border-style: dashed; }
-    .card.skipped .title { text-decoration: line-through; }
-    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .tag { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; }
-    .tag.lec { background: rgba(239,68,68,.18); color: var(--lec); }
-    .tag.pract { background: rgba(59,130,246,.18); color: var(--pract); }
-    .tag.lab { background: rgba(34,197,94,.18); color: var(--lab); }
-    .meta { font-size: 13px; color: var(--muted); margin-top: 4px; }
-    .note-box { margin-top: 8px; font-size: 13px; background: var(--card2); padding: 9px 11px; border-radius: 8px; color: #e5e7eb; line-height: 1.45; }
-    nav {
-      position: fixed; bottom: 0; left: 0; right: 0; background: #14171f;
-      border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 0; z-index: 20;
-    }
-    nav button { border: none; background: none; flex-direction: column; font-size: 12px; color: var(--muted); gap: 3px; }
-    nav button.active { color: var(--accent); }
-    .view { display: none; } .view.active { display: block; }
-    dialog {
-      background: var(--card); color: var(--text); border: 1px solid var(--border);
-      border-radius: 16px; padding: 18px; width: min(94vw, 520px); margin: auto; max-height: 90vh; overflow-y: auto;
-    }
-    dialog::backdrop { background: rgba(0,0,0,.78); }
-    input, textarea {
-      width: 100%; background: #111318; border: 1px solid var(--border); color: var(--text);
-      padding: 9px 11px; border-radius: 8px; margin: 4px 0 11px; font-size: 14px;
-    }
-    label { font-size: 12px; color: var(--muted); font-weight: 600; }
-    .pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
-    .pill { background: #111318; padding: 9px 6px; border-radius: 10px; text-align: center; font-size: 12px; border: 1px solid var(--border); }
-    .pill strong { display: block; font-size: 16px; margin-top: 2px; }
-    .file-item { display: flex; justify-content: space-between; align-items: center; background: #111318; padding: 8px 10px; border-radius: 8px; margin-top: 6px; font-size: 13px; gap: 8px; }
-  </style>
-</head>
-<body>
-
-<header>
-  <div class="brand">🎓 Пары и Скипы</div>
-  <div class="row">
-    <button class="primary" id="syncBtn" onclick="syncETIS()">🔄 ЕТИС</button>
-    <label class="file-btn">📂 .ics <input type="file" accept=".ics" hidden onchange="loadFileICS(event)" /></label>
-  </div>
-</header>
-
-<main>
-  <section id="v-sched" class="view active">
-    <div class="alarm" id="alarmBox"></div>
-    <div class="date-nav">
-      <button onclick="shiftDay(-1)">◀ Пред.</button>
-      <div class="row">
-        <input type="date" id="datePicker" onchange="setDate(this.value)" />
-        <button onclick="goToday()">Сегодня</button>
-      </div>
-      <button onclick="shiftDay(1)">След. ▶</button>
-    </div>
-    <div id="schedList"></div>
-  </section>
-
-  <section id="v-skips" class="view">
-    <h3 style="margin-bottom:12px">Пропущенные пары и отработки</h3>
-    <div id="skipsList"></div>
-  </section>
-
-  <section id="v-subjs" class="view">
-    <h3 style="margin-bottom:12px">Предметы, посещаемость и файлы</h3>
-    <div id="subjsList"></div>
-  </section>
-
-  <section id="v-sets" class="view">
-    <h3 style="margin-bottom:12px">Настройки ПГНИУ и будильника</h3>
-    <label>Время на сборы утром (минут)</label>
-    <input type="number" id="setPrep" onchange="saveSettings()" />
-    <label>Время на дорогу до корпуса (минут)</label>
-    <input type="number" id="setRoad" onchange="saveSettings()" />
-    <label>Ссылка iCal из ЕТИС ПГНИУ</label>
-    <input type="text" id="setUrl" onchange="saveSettings()" />
-    <button onclick="clearAllData()" style="margin-top:8px;color:#ef4444">🗑 Сбросить кэш расписания</button>
-  </section>
-</main>
-
-<dialog id="pairDlg">
-  <h3 id="dlgTitle" style="margin-bottom:10px"></h3>
-  <label>Номер лекции / занятия</label>
-  <input id="fNum" placeholder="Например: Лекция №5" />
-  <label>Тема занятия</label>
-  <input id="fTopic" placeholder="Краткая тема пары" />
-  <label>Домашнее задание (ДЗ)</label>
-  <textarea id="fHw" rows="2" placeholder="Что задали на дом..."></textarea>
-  <label>Что отработать (долг при пропуске)</label>
-  <textarea id="fDebt" rows="2" placeholder="Конспект, лаба, тест..."></textarea>
-  <div class="row" style="margin-top:6px">
-    <button class="primary" onclick="savePairMeta()">💾 Сохранить</button>
-    <button onclick="pairDlg.close()">Закрыть</button>
-  </div>
-</dialog>
-
-<dialog id="subjDlg">
-  <h3 id="sDlgTitle"></h3>
-  <div class="pills" id="sDlgStats"></div>
-  <label>Текстовый конспект по предмету</label>
-  <textarea id="sNote" rows="4" placeholder="Формулы, требования преподавателя, заметки..."></textarea>
-  <div class="row" style="margin-bottom:10px">
-    <button class="primary" onclick="saveSubjNote()">💾 Сохранить конспект</button>
-    <label class="file-btn">📎 Загрузить файл (.docx, .pdf, .png, .gif)
-      <input type="file" hidden onchange="uploadSubjFile(event)" />
-    </label>
-  </div>
-  <label>Локальные файлы предмета (IndexedDB)</label>
-  <div id="sFilesList"></div>
-  <button style="margin-top:14px;width:100%;justify-content:center" onclick="subjDlg.close()">Закрыть</button>
-</dialog>
-
-<nav>
-  <button class="active" onclick="tab('sched', this)">📅 Пары</button>
-  <button onclick="tab('skips', this)">🚫 Пропуски</button>
-  <button onclick="tab('subjs', this)">📚 Предметы</button>
-  <button onclick="tab('sets', this)">⚙️ Настройки</button>
-</nav>
-
-<script>
-const BELLS = {
-  '08:00': { n: 1, e: '09:35' }, '09:45': { n: 2, e: '11:20' }, '11:30': { n: 3, e: '13:05' },
-  '13:30': { n: 4, e: '15:05' }, '15:15': { n: 5, e: '16:50' }, '17:00': { n: 6, e: '18:35' }
-};
-const TAGS = {
-  lec:   { label: 'Лекция',       cls: 'lec',   color: '#ef4444' },
-  pract: { label: 'Практика',     cls: 'pract', color: '#3b82f6' },
-  lab:   { label: 'Лабораторная', cls: 'lab',   color: '#22c55e' }
-};
-
-let state = JSON.parse(localStorage.getItem('psu_skips_v2') || 'null') || {
-  events: [],
-  meta: {},
-  subjNotes: {},
-  settings: { prep: 45, road: 35, url: 'https://psu.ru' }
-};
-
-let curDate = new Date().toISOString().slice(0, 10);
-let activeUid = null;
-let activeSubj = null;
-
-function save() {
-  localStorage.setItem('psu_skips_v2', JSON.stringify(state));
-}
-
-// === IndexedDB для файловой системы предметов ===
-function openDB() {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open('PSU_SubjectFiles_DB', 1);
-    req.onupgradeneeded = e => {
-      const db = e.target.result;
-      if (!db.objectStoreNames.contains('files')) {
-        db.createObjectStore('files', { keyPath: 'id', autoIncrement: true });
-      }
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-
-async function dbAddFile(record) {
-  const db = await openDB();
-  return new Promise((res, rej) => {
-    const tx = db.transaction('files', 'readwrite');
-    tx.objectStore('files').add(record);
-    tx.oncomplete = () => res();
-    tx.onerror = () => rej(tx.error);
-  });
-}
-
-async function dbGetFiles(subj) {
-  const db = await openDB();
-  return new Promise((res, rej) => {
-    const tx = db.transaction('files', 'readonly');
-    const req = tx.objectStore('files').getAll();
-    req.onsuccess = () => res(req.result.filter(f => f.subj === subj));
-Используйте код с осторожностью.
-req.onerror = () => rej(req.error);
-});
-}
-async function dbDeleteFile(id) {
-const db = await openDB();
-return new Promise((res, rej) => {
-const tx = db.transaction('files', 'readwrite');
-tx.objectStore('files').delete(id);
-tx.oncomplete = () => res();
-tx.onerror = () => rej(tx.error);
-});
-}
-// === Парсер iCal ЕТИС ПГНИУ ===
-function parseICS(txt) {
-const unfolded = txt.replace(/\r?\n[ \t]/g, '');
-const blocks = unfolded.split('BEGIN:VEVENT').slice(1);
-const res = [];
-for (const b of blocks) {
-const get = k => (b.match(new RegExp(^${k}(?:;[^:]*)?:(.*)$, 'm'))?.[1] || '').replace(/\,/g, ',').trim();
-const dt = get('DTSTART'), dte = get('DTEND'), sum = get('SUMMARY');
-if (!dt || !sum) continue;
-const date = ${dt.slice(0,4)}-${dt.slice(4,6)}-${dt.slice(6,8)};
-const start = ${dt.slice(9,11)}:${dt.slice(11,13)};
-const type = /\(лек\)/i.test(sum) ? 'lec' : /\(лаб\)/i.test(sum) ? 'lab' : 'pract';
-const subj = sum.replace(/\s*\((лек|практ|лаб)\)\s*$/i, '').trim();
-const bell = BELLS[start] || { n: '?', e: dte ? ${dte.slice(9,11)}:${dte.slice(11,13)} : '' };
-res.push({
-uid: get('UID') || ${date}_${start}_${subj},
-date, start, end: bell.e, num: bell.n, subj, type,
-teacher: get('DESCRIPTION'),
-loc: get('LOCATION').replace(/^ПГНИУ,\s*/, '')
-});
-}
-return res.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
-}
-async function syncETIS() {
-const btn = document.getElementById('syncBtn');
-btn.textContent = '⏳ Загрузка...';
-const url = state.settings.url.trim();
-const proxies = [
-u => 'allorigins.win' + encodeURIComponent(u),
-u => 'corsproxy.io?' + encodeURIComponent(u)
-];
-for (const makeUrl of proxies) {
-try {
-const r = await fetch(makeUrl(url));
-if (!r.ok) continue;
-const text = await r.text();
-if (!text.includes('BEGIN:VCALENDAR')) continue;
-state.events = parseICS(text);
-if (state.events.length && !state.events.some(e => e.date === curDate)) {
-curDate = state.events[0].date;
-}
-save(); renderAll();
-btn.textContent = '🔄 ЕТИС';
-alert(Готово! Загружено пар: ${state.events.length});
-return;
-} catch (_) {}
-}
-btn.textContent = '🔄 ЕТИС';
-alert('Не удалось скачать через CORS-прокси. Скачай .ics в браузере и загрузи кнопкой «📂 .ics».');
-}
-function loadFileICS(ev) {
-const f = ev.target.files[0];
-if (!f) return;
-const r = new FileReader();
-r.onload = () => {
-state.events = parseICS(r.result);
-if (state.events.length && !state.events.some(e => e.date === curDate)) {
-curDate = state.events[0].date;
-}
-save(); renderAll();
-alert(Файл загружен! Пар в расписании: ${state.events.length});
-};
-r.readAsText(f);
-}
-// === Умный будильник и вкладка «Пары» ===
-function fmtMins(m) {
-m = ((m % 1440) + 1440) % 1440;
-return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-}
-function renderSched() {
-document.getElementById('datePicker').value = curDate;
-const day = state.events.filter(e => e.date === curDate);
-const firstActive = day.find(e => !state.meta[e.uid]?.skipped);
-const ab = document.getElementById('alarmBox');
-if (firstActive) {
-const [hh, mm] = firstActive.start.split(':').map(Number);
-const startM = hh * 60 + mm;
-const leaveM = startM - Number(state.settings.road || 0);
-const wakeM = leaveM - Number(state.settings.prep || 0);
-ab.innerHTML =  <div> <div style="font-size:12px;color:var(--muted)">Первая невычеркнутая: ${firstActive.num} пара (${firstActive.start})</div> <div class="alarm-val">⏰ Подъём: ${fmtMins(wakeM)}</div> </div> <div style="text-align:right"> <div style="font-size:12px;color:var(--muted)">Выход из дома</div> <strong style="font-size:17px">🚪 ${fmtMins(leaveM)}</strong> </div>;
-} else {
-ab.innerHTML = <div class="alarm-val">😴 Спи спокойно — активных пар на этот день нет</div>;
-}
-const list = document.getElementById('schedList');
-if (!day.length) {
-list.innerHTML = 'На эту дату пар нет. Нажми «🔄 ЕТИС» или выбери другую дату.';
-return;
-}
-list.innerHTML = day.map(e => {
-const m = state.meta[e.uid] || {};
-const t = TAGS[e.type];
-return <div class="card ${m.skipped ? 'skipped' : ''}"> <div class="row"> <strong>${e.num} пара · ${e.start}–${e.end}</strong> <span class="tag ${t.cls}">${t.label}</span> </div> <div class="title" style="font-size:16px;font-weight:700;margin-top:6px">${e.subj}</div> <div class="meta">📍 ${e.loc || 'Аудитория не указана'} · 👤 ${e.teacher || '—'}</div> ${(m.num || m.topic || m.hw || m.debt) ?
-
-${m.num ? <b>${m.num}</b>  : ''}${m.topic || ''}
-${m.hw ? <br>📝 <b>ДЗ:</b> ${m.hw} : ''}
-${m.debt ? <br>⚠️ <b>Отработать:</b> ${m.debt} : ''}
- : ''} <div class="row" style="margin-top:10px;justify-content:flex-start"> <button onclick="openPair('${e.uid}')">✏️ Карточка / ДЗ</button> <button onclick="toggleSkip('${e.uid}')">${m.skipped ? '↩️ Вернуть пару' : '🚫 Пропустить / отдохнуть'}</button> </div> </div>;
-}).join('');
-}
-function toggleSkip(uid) {
-state.meta[uid] = { ...(state.meta[uid] || {}), skipped: !state.meta[uid]?.skipped };
-save(); renderAll();
-}
-function openPair(uid) {
-activeUid = uid;
-const e = state.events.find(x => x.uid === uid);
-const m = state.meta[uid] || {};
-document.getElementById('dlgTitle').textContent = ${e.subj} (${e.date});
-document.getElementById('fNum').value = m.num || '';
-document.getElementById('fTopic').value = m.topic || '';
-document.getElementById('fHw').value = m.hw || '';
-document.getElementById('fDebt').value = m.debt || '';
-document.getElementById('pairDlg').showModal();
-}
-function savePairMeta() {
-state.meta[activeUid] = {
-...(state.meta[activeUid] || {}),
-num: document.getElementById('fNum').value.trim(),
-topic: document.getElementById('fTopic').value.trim(),
-hw: document.getElementById('fHw').value.trim(),
-debt: document.getElementById('fDebt').value.trim()
-};
-save();
-document.getElementById('pairDlg').close();
-renderAll();
-}
-// === Вкладка «Пропуски» ===
-function renderSkips() {
-const skipped = state.events.filter(e => state.meta[e.uid]?.skipped);
-const box = document.getElementById('skipsList');
-if (!skipped.length) {
-box.innerHTML = 'Пропущенных пар пока нет — идеальная посещаемость!';
-return;
-}
-box.innerHTML = skipped.map(e => {
-const m = state.meta[e.uid] || {};
-const t = TAGS[e.type];
-return <div class="card"> <div class="row"> <span class="meta">${e.date} · ${e.num} пара (${e.start})</span> <span class="tag ${t.cls}">${t.label}</span> </div> <div style="font-size:16px;font-weight:700;margin:5px 0">${e.subj}</div> <div class="note-box"> ${m.num ?${m.num}:  : ''}${m.topic || 'Тема не указана'}<br> ⚠️ <b>Что отработать:</b> ${m.debt || 'Не записано (нажми «Карточка»)'} </div> <div class="row" style="margin-top:10px;justify-content:flex-start"> <button class="${m.worked ? 'done' : ''}" onclick="toggleWorked('${e.uid}')"> ${m.worked ? '✅ Отработано' : '⬜ Отметить «Отработано»'} </button> <button onclick="openPair('${e.uid}')">✏️ Долг</button> <button onclick="toggleSkip('${e.uid}')">↩️ Убрать из пропусков</button> </div> </div>;
-}).join('');
-}
-function toggleWorked(uid) {
-state.meta[uid] = { ...(state.meta[uid] || {}), worked: !state.meta[uid]?.worked };
-save(); renderAll();
-}
-// === Вкладка «Предметы» + IndexedDB ===
-function renderSubjs() {
-const map = {};
-for (const e of state.events) {
-if (!map[e.subj]) map[e.subj] = { total: 0, lec: 0, pract: 0, lab: 0 };
-map[e.subj].total++;
-if (state.meta[e.uid]?.skipped) {
-map[e.subj][e.type]++;
-}
-}
-const names = Object.keys(map).sort();
-const box = document.getElementById('subjsList');
-if (!names.length) {
-box.innerHTML = 'Сначала загрузи расписание из ЕТИС.';
-return;
-}
-box.innerHTML = names.map(name => {
-const s = map[name];
-const sumSkips = s.lec + s.pract + s.lab;
-const att = s.total ? Math.round(((s.total - sumSkips) / s.total) * 100) : 100;
-const safeName = name.replace(/'/g, "\'");
-return  <div class="card" style="cursor:pointer" onclick="openSubj('${safeName}')"> <div class="row"> <strong style="font-size:16px">${name}</strong> <span style="font-weight:800;color:${att >= 75 ? '#22c55e' : '#ef4444'}">${att}%</span> </div> <div class="meta" style="margin-top:6px"> Всего пар: ${s.total} · Пропусков: <b>${sumSkips}</b> (<span style="color:var(--lec)">Лек: ${s.lec}</span>, <span style="color:var(--pract)">Практ: ${s.pract}</span>, <span style="color:var(--lab)">Лаб: ${s.lab}</span>) </div> </div>;
-}).join('');
-}
-async function openSubj(name) {
-activeSubj = name;
-const subEvents = state.events.filter(e => e.subj === name);
-const c = { lec: 0, pract: 0, lab: 0 };
-subEvents.forEach(e => { if (state.meta[e.uid]?.skipped) c[e.type]++; });
-const sum = c.lec + c.pract + c.lab;
-const att = subEvents.length ? Math.round(((subEvents.length - sum) / subEvents.length) * 100) : 100;
-document.getElementById('sDlgTitle').textContent = name;
-document.getElementById('sDlgStats').innerHTML = <div class="pill" style="color:var(--lec)">Лекции<strong>${c.lec}</strong></div> <div class="pill" style="color:var(--pract)">Практики<strong>${c.pract}</strong></div> <div class="pill" style="color:var(--lab)">Лаб.<strong>${c.lab}</strong></div> <div class="pill">Посещ.<strong>${att}%</strong></div>;
-document.getElementById('sNote').value = state.subjNotes[name] || '';
-await renderSubjFiles();
-document.getElementById('subjDlg').showModal();
-}
-function saveSubjNote() {
-state.subjNotes[activeSubj] = document.getElementById('sNote').value;
-save();
-alert('Конспект сохранён!');
-}
-async function uploadSubjFile(ev) {
-const f = ev.target.files[0];
-if (!f || !activeSubj) return;
-await dbAddFile({
-subj: activeSubj,
-name: f.name,
-type: f.type,
-size: f.size,
-blob: f,
-date: new Date().toLocaleDateString('ru-RU')
-});
-ev.target.value = '';
-await renderSubjFiles();
-}
-async function renderSubjFiles() {
-const files = await dbGetFiles(activeSubj);
-const list = document.getElementById('sFilesList');
-if (!files.length) {
-list.innerHTML = 'Файлов по предмету пока нет.';
-return;
-}
-list.innerHTML = files.map(f =>  <div class="file-item"> <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"> 📄 ${f.name} <span class="meta">(${Math.round(f.size / 1024)} КБ)</span> </span> <div class="row" style="flex-shrink:0"> <button onclick="downloadSubjFile(${f.id})">⬇️</button> <button onclick="removeSubjFile(${f.id})" style="color:#ef4444">✕</button> </div> </div>).join('');
-}
-async function downloadSubjFile(id) {
-const files = await dbGetFiles(activeSubj);
-const f = files.find(x => x.id === id);
-if (!f) return;
-const url = URL.createObjectURL(f.blob);
-const a = document.createElement('a');
-a.href = url;
-a.download = f.name;
-a.click();
-setTimeout(() => URL.revokeObjectURL(url), 2000);
-}
-async function removeSubjFile(id) {
-await dbDeleteFile(id);
-await renderSubjFiles();
-}
-// === Навигация и настройки ===
-function tab(id, btn) {
-document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-document.getElementById('v-' + id).classList.add('active');
-btn.classList.add('active');
-renderAll();
-}
-function shiftDay(delta) {
-const d = new Date(curDate + 'T12:00:00');
-d.setDate(d.getDate() + delta);
-curDate = d.toISOString().slice(0, 10);
-renderSched();
-}
-function setDate(val) {
-if (val) { curDate = val; renderSched(); }
-}
-function goToday() {
-curDate = new Date().toISOString().slice(0, 10);
-renderSched();
-}
-function saveSettings() {
-state.settings.prep = Number(document.getElementById('setPrep').value) || 0;
-state.settings.road = Number(document.getElementById('setRoad').value) || 0;
-state.settings.url = document.getElementById('setUrl').value.trim();
-save(); renderSched();
-}
-function clearAllData() {
-if (confirm('Удалить сохранённое расписание и отметки?')) {
-localStorage.removeItem('psu_skips_v2');
-location.reload();
-}
-}
-function renderAll() {
-document.getElementById('setPrep').value = state.settings.prep;
-document.getElementById('setRoad').value = state.settings.road;
-document.getElementById('setUrl').value = state.settings.url;
-renderSched();
-renderSkips();
-renderSubjs();
-}
-renderAll();
-
-
-
-<FollowUp>
-Проверяй файл в браузере на планшете и пиши, если захочешь добавить PWA-иконку/манифест для установки на рабочий стол Android или подправить любую мелочь!
-</FollowUp>
-
-renderAll();    что после неё?
-
-Доброе утро, Киллер Сиджей!
-После строки renderAll(); идут только три закрывающих тега файла:
-html
-renderAll();
-</script>
-</body>
-</html>
-Используйте код с осторожностью.
-Если в самом конце твоего index.html стоят эти три строчки — файл закрыт полностью и готов к запуску!
-Проверяй работу в браузере и напиши, если нужно добавить установку на экран Android как полноценного PWA (с иконкой и офлайн-кэшем) или что-то доработать по дизайну.
-
-нет ты не понял давай сразу целые блоки с концами и тд.каждое обновлеие должно быть полноценно рабочим
-
-Доброе утро, Киллер Сиджей!
-Понял тебя полностью: никакого «дописывания хвостов» — каждый раз отдаю 100% целый, самодостаточный, рабочий файл index.html от <!DOCTYPE html> до </html>, чтобы ты мог просто выделить весь код, вставить с заменой в свой index.html на GitHub и сразу проверять на планшете.
-В этом обновлении я добавил встроенный PWA-манифест и Service Worker прямо внутрь одного файла (через Blob/Data URL), так что теперь на Android-планшете сайт можно установить на рабочий стол как отдельное приложение без адресной строки и открывать его даже без интернета.
-Скопируй весь блок ниже целиком и замени им содержимое твоего index.html:
-html
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f1115" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>Пары и Скипы — ПГНИУ</title>
   <link id="pwa-manifest" rel="manifest" />
   <style>
     :root {
@@ -554,15 +33,25 @@ html
     main { max-width: 860px; margin: 0 auto; padding: 16px; }
     .alarm {
       background: linear-gradient(135deg, #1d2230, #151821); border: 1px solid var(--border);
-      border-radius: 14px; padding: 14px 16px; margin-bottom: 14px;
+      border-radius: 14px; padding: 14px 16px; margin-bottom: 12px;
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
     }
     .alarm-val { font-size: 21px; font-weight: 800; color: #fbbf24; }
+    .live-bar {
+      background: #141822; border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 14px; margin-bottom: 14px; font-size: 13px; color: #d1d5db;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
     .date-nav { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
     .date-nav input[type="date"] { width: auto; margin: 0; padding: 7px 10px; font-weight: 700; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 11px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 8px; }
     .card.skipped { opacity: .58; border-style: dashed; }
     .card.skipped .title { text-decoration: line-through; }
+    .card.now { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(99,102,241,.35); }
+    .break-pill {
+      text-align: center; font-size: 12px; color: var(--muted);
+      padding: 4px 0 8px; letter-spacing: .2px;
+    }
     .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .tag { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; }
     .tag.lec { background: rgba(239,68,68,.18); color: var(--lec); }
@@ -606,11 +95,13 @@ html
 <main>
   <section id="v-sched" class="view active">
     <div class="alarm" id="alarmBox"></div>
+    <div class="live-bar" id="liveBar"></div>
     <div class="date-nav">
       <button onclick="shiftDay(-1)">◀ Пред.</button>
       <div class="row">
         <input type="date" id="datePicker" onchange="setDate(this.value)" />
         <button onclick="goToday()">Сегодня</button>
+        <button onclick="skipWholeDay()">🚫 Весь день</button>
       </div>
       <button onclick="shiftDay(1)">След. ▶</button>
     </div>
@@ -618,7 +109,10 @@ html
   </section>
 
   <section id="v-skips" class="view">
-    <h3 style="margin-bottom:12px">Пропущенные пары и отработки</h3>
+    <div class="row" style="margin-bottom:12px">
+      <h3>Пропущенные пары и долги</h3>
+      <button id="debtFilterBtn" onclick="toggleDebtFilter()">Фильтр: Все</button>
+    </div>
     <div id="skipsList"></div>
   </section>
 
@@ -635,7 +129,11 @@ html
     <input type="number" id="setRoad" onchange="saveSettings()" />
     <label>Ссылка iCal из ЕТИС ПГНИУ</label>
     <input type="text" id="setUrl" onchange="saveSettings()" />
-    <button onclick="clearAllData()" style="margin-top:8px;color:#ef4444">🗑 Сбросить кэш расписания</button>
+    <div class="row" style="margin-top:10px;justify-content:flex-start">
+      <button onclick="exportBackup()">📤 Скачать резервную копию (JSON)</button>
+      <label class="file-btn">📥 Восстановить из JSON <input type="file" accept=".json" hidden onchange="importBackup(event)" /></label>
+      <button onclick="clearAllData()" style="color:#ef4444">🗑 Сбросить всё</button>
+    </div>
   </section>
 </main>
 
@@ -679,7 +177,6 @@ html
 </nav>
 
 <script>
-// === Встроенный PWA-манифест для установки на Android ===
 (function initPWA() {
   const iconSvg = `<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#0f1115"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="260">🎓</text></svg>`;
   const iconUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(iconSvg)));
@@ -693,37 +190,45 @@ html
     icons: [{ src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }]
   };
   const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-  document.getElementById('pwa-manifest').href = URL.createObjectURL(blob);
+Используйте код с осторожностью.
+document.getElementById('pwa-manifest').href = URL.createObjectURL(blob);
 })();
-
 const BELLS = {
-  '08:00': { n: 1, e: '09:35' }, '09:45': { n: 2, e: '11:20' }, '11:30': { n: 3, e: '13:05' },
-  '13:30': { n: 4, e: '15:05' }, '15:15': { n: 5, e: '16:50' }, '17:00': { n: 6, e: '18:35' }
+'08:00': { n: 1, e: '09:35' }, '09:45': { n: 2, e: '11:20' }, '11:30': { n: 3, e: '13:05' },
+'13:30': { n: 4, e: '15:05' }, '15:15': { n: 5, e: '16:50' }, '17:00': { n: 6, e: '18:35' }
 };
 const TAGS = {
-  lec:   { label: 'Лекция',       cls: 'lec',   color: '#ef4444' },
-  pract: { label: 'Практика',     cls: 'pract', color: '#3b82f6' },
-  lab:   { label: 'Лабораторная', cls: 'lab',   color: '#22c55e' }
+lec:   { label: 'Лекция',       cls: 'lec' },
+pract: { label: 'Практика',     cls: 'pract' },
+lab:   { label: 'Лабораторная', cls: 'lab' }
 };
-
 let state = JSON.parse(localStorage.getItem('psu_skips_v2') || 'null') || {
-  events: [],
-  meta: {},
-  subjNotes: {},
-  settings: { prep: 45, road: 35, url: 'https://ical.psu.ru/calendars/ASRI9ZKJCTCNLIF5' }
+events: [],
+meta: {},
+subjNotes: {},
+settings: { prep: 45, road: 35, url: 'https://ical.psu.ru/calendars/ASRI9ZKJCTCNLIF5' }
 };
-
-let curDate = new Date().toISOString().slice(0, 10);
+function todayISO() {
+const d = new Date();
+return ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')};
+}
+let curDate = todayISO();
 let activeUid = null;
 let activeSubj = null;
-
+let onlyDebts = false;
 function save() {
-  localStorage.setItem('psu_skips_v2', JSON.stringify(state));
+localStorage.setItem('psu_skips_v2', JSON.stringify(state));
 }
-
-// === IndexedDB для файловой системы предметов ===
+function toMins(hhmm) {
+const [h, m] = hhmm.split(':').map(Number);
+return h * 60 + m;
+}
+function fmtMins(m) {
+m = ((m % 1440) + 1440) % 1440;
+return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+}
+// === IndexedDB ===
 function openDB() {
-Используйте код с осторожностью.
 return new Promise((resolve, reject) => {
 const req = indexedDB.open('PSU_SubjectFiles_DB', 1);
 req.onupgradeneeded = e => {
@@ -763,7 +268,7 @@ tx.oncomplete = () => res();
 tx.onerror = () => rej(tx.error);
 });
 }
-// === Парсер iCal ЕТИС ПГНИУ ===
+// === Парсер ЕТИС ===
 function parseICS(txt) {
 const unfolded = txt.replace(/\r?\n[ \t]/g, '');
 const blocks = unfolded.split('BEGIN:VEVENT').slice(1);
@@ -811,7 +316,7 @@ return;
 } catch (_) {}
 }
 btn.textContent = '🔄 ЕТИС';
-alert('Не удалось скачать через CORS-прокси. Скачай .ics в браузере и загрузи кнопкой «📂 .ics».');
+alert('Не удалось скачать через CORS-прокси. Загрузи .ics вручную кнопкой «📂 .ics».');
 }
 function loadFileICS(ev) {
 const f = ev.target.files[0];
@@ -827,10 +332,34 @@ alert(Файл загружен! Пар в расписании: ${state.events.
 };
 r.readAsText(f);
 }
-// === Умный будильник и вкладка «Пары» ===
-function fmtMins(m) {
-m = ((m % 1440) + 1440) % 1440;
-return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+// === Таймер звонков и рендер расписания ===
+function updateLiveBar(day) {
+const bar = document.getElementById('liveBar');
+const now = new Date();
+const nowM = now.getHours() * 60 + now.getMinutes();
+const active = day.filter(e => !state.meta[e.uid]?.skipped);
+if (curDate !== todayISO()) {
+bar.innerHTML = <span>📅 Просмотр расписания на <b>${curDate}</b></span><span>Активных пар: <b>${active.length}</b></span>;
+return;
+}
+if (!active.length) {
+bar.innerHTML = <span>🕒 Сейчас ${fmtMins(nowM)}</span><span>На сегодня активных пар нет</span>;
+return;
+}
+const current = active.find(e => nowM >= toMins(e.start) && nowM <= toMins(e.end));
+if (current) {
+const left = toMins(current.end) - nowM;
+bar.innerHTML = <span>🔥 Идёт <b>${current.num} пара</b> (${current.subj})</span><span>До конца: <b>${left} мин.</b></span>;
+return;
+}
+const next = active.find(e => toMins(e.start) > nowM);
+if (next) {
+const wait = toMins(next.start) - nowM;
+const h = Math.floor(wait / 60), m = wait % 60;
+bar.innerHTML = <span>⏳ Следующая: <b>${next.num} пара</b> (${next.subj})</span><span>Через: <b>${h ? h + ' ч ' : ''}${m} мин.</b></span>;
+} else {
+bar.innerHTML = <span>✅ Все пары на сегодня закончились</span><span>Время: ${fmtMins(nowM)}</span>;
+}
 }
 function renderSched() {
 document.getElementById('datePicker').value = curDate;
@@ -838,32 +367,51 @@ const day = state.events.filter(e => e.date === curDate);
 const firstActive = day.find(e => !state.meta[e.uid]?.skipped);
 const ab = document.getElementById('alarmBox');
 if (firstActive) {
-const [hh, mm] = firstActive.start.split(':').map(Number);
-const startM = hh * 60 + mm;
+const startM = toMins(firstActive.start);
 const leaveM = startM - Number(state.settings.road || 0);
 const wakeM = leaveM - Number(state.settings.prep || 0);
 ab.innerHTML =  <div> <div style="font-size:12px;color:var(--muted)">Первая невычеркнутая: ${firstActive.num} пара (${firstActive.start})</div> <div class="alarm-val">⏰ Подъём: ${fmtMins(wakeM)}</div> </div> <div style="text-align:right"> <div style="font-size:12px;color:var(--muted)">Выход из дома</div> <strong style="font-size:17px">🚪 ${fmtMins(leaveM)}</strong> </div>;
 } else {
 ab.innerHTML = <div class="alarm-val">😴 Спи спокойно — активных пар на этот день нет</div>;
 }
+updateLiveBar(day);
 const list = document.getElementById('schedList');
 if (!day.length) {
 list.innerHTML = 'На эту дату пар нет. Нажми «🔄 ЕТИС» или выбери другую дату.';
 return;
 }
-list.innerHTML = day.map(e => {
+const nowM = new Date().getHours() * 60 + new Date().getMinutes();
+const isToday = curDate === todayISO();
+list.innerHTML = day.map((e, idx) => {
 const m = state.meta[e.uid] || {};
 const t = TAGS[e.type];
-return <div class="card ${m.skipped ? 'skipped' : ''}"> <div class="row"> <strong>${e.num} пара · ${e.start}–${e.end}</strong> <span class="tag ${t.cls}">${t.label}</span> </div> <div class="title" style="font-size:16px;font-weight:700;margin-top:6px">${e.subj}</div> <div class="meta">📍 ${e.loc || 'Аудитория не указана'} · 👤 ${e.teacher || '—'}</div> ${(m.num || m.topic || m.hw || m.debt) ?
+const isNow = isToday && !m.skipped && nowM >= toMins(e.start) && nowM <= toMins(e.end);
+let breakHtml = '';
+if (idx < day.length - 1) {
+const gap = toMins(day[idx + 1].start) - toMins(e.end);
+if (gap > 0) {
+breakHtml = <div class="break-pill">☕ ${gap >= 60 ? 'Окно' : 'Перемена'}: ${gap} мин.</div>;
+}
+}
+return <div class="card ${m.skipped ? 'skipped' : ''} ${isNow ? 'now' : ''}"> <div class="row"> <strong>${e.num} пара · ${e.start}–${e.end}</strong> <span class="tag ${t.cls}">${t.label}</span> </div> <div class="title" style="font-size:16px;font-weight:700;margin-top:6px">${e.subj}</div> <div class="meta">📍 ${e.loc || 'Аудитория не указана'} · 👤 ${e.teacher || '—'}</div> ${(m.num || m.topic || m.hw || m.debt) ?
 
 ${m.num ? <b>${m.num}</b>  : ''}${m.topic || ''}
 ${m.hw ? <br>📝 <b>ДЗ:</b> ${m.hw} : ''}
 ${m.debt ? <br>⚠️ <b>Отработать:</b> ${m.debt} : ''}
- : ''} <div class="row" style="margin-top:10px;justify-content:flex-start"> <button onclick="openPair('${e.uid}')">✏️ Карточка / ДЗ</button> <button onclick="toggleSkip('${e.uid}')">${m.skipped ? '↩️ Вернуть пару' : '🚫 Пропустить / отдохнуть'}</button> </div> </div>;
+ : ''} <div class="row" style="margin-top:10px;justify-content:flex-start"> <button onclick="openPair('${e.uid}')">✏️ Карточка / ДЗ</button> <button onclick="toggleSkip('${e.uid}')">${m.skipped ? '↩️ Вернуть пару' : '🚫 Пропустить / отдохнуть'}</button> </div> </div>${breakHtml};
 }).join('');
 }
 function toggleSkip(uid) {
 state.meta[uid] = { ...(state.meta[uid] || {}), skipped: !state.meta[uid]?.skipped };
+save(); renderAll();
+}
+function skipWholeDay() {
+const day = state.events.filter(e => e.date === curDate);
+if (!day.length) return;
+const allSkipped = day.every(e => state.meta[e.uid]?.skipped);
+day.forEach(e => {
+state.meta[e.uid] = { ...(state.meta[e.uid] || {}), skipped: !allSkipped };
+});
 save(); renderAll();
 }
 function openPair(uid) {
@@ -889,33 +437,37 @@ save();
 document.getElementById('pairDlg').close();
 renderAll();
 }
-// === Вкладка «Пропуски» ===
+// === Пропуски ===
+function toggleDebtFilter() {
+onlyDebts = !onlyDebts;
+document.getElementById('debtFilterBtn').textContent = onlyDebts ? 'Фильтр: Только долги' : 'Фильтр: Все';
+renderSkips();
+}
 function renderSkips() {
-const skipped = state.events.filter(e => state.meta[e.uid]?.skipped);
+let skipped = state.events.filter(e => state.meta[e.uid]?.skipped);
+if (onlyDebts) skipped = skipped.filter(e => !state.meta[e.uid]?.worked);
 const box = document.getElementById('skipsList');
 if (!skipped.length) {
-box.innerHTML = 'Пропущенных пар пока нет — идеальная посещаемость!';
+box.innerHTML = <div class="card meta">${onlyDebts ? 'Неотработанных долгов нет!' : 'Пропущенных пар пока нет.'}</div>;
 return;
 }
 box.innerHTML = skipped.map(e => {
 const m = state.meta[e.uid] || {};
 const t = TAGS[e.type];
-return <div class="card"> <div class="row"> <span class="meta">${e.date} · ${e.num} пара (${e.start})</span> <span class="tag ${t.cls}">${t.label}</span> </div> <div style="font-size:16px;font-weight:700;margin:5px 0">${e.subj}</div> <div class="note-box"> ${m.num ?${m.num}:  : ''}${m.topic || 'Тема не указана'}<br> ⚠️ <b>Что отработать:</b> ${m.debt || 'Не записано (нажми «Карточка»)'} </div> <div class="row" style="margin-top:10px;justify-content:flex-start"> <button class="${m.worked ? 'done' : ''}" onclick="toggleWorked('${e.uid}')"> ${m.worked ? '✅ Отработано' : '⬜ Отметить «Отработано»'} </button> <button onclick="openPair('${e.uid}')">✏️ Долг</button> <button onclick="toggleSkip('${e.uid}')">↩️ Убрать из пропусков</button> </div> </div>;
+return <div class="card"> <div class="row"> <span class="meta">${e.date} · ${e.num} пара (${e.start})</span> <span class="tag ${t.cls}">${t.label}</span> </div> <div style="font-size:16px;font-weight:700;margin:5px 0">${e.subj}</div> <div class="note-box"> ${m.num ?${m.num}:  : ''}${m.topic || 'Тема не указана'}<br> ⚠️ <b>Что отработать:</b> ${m.debt || 'Не записано (нажми «Долг»)'} </div> <div class="row" style="margin-top:10px;justify-content:flex-start"> <button class="${m.worked ? 'done' : ''}" onclick="toggleWorked('${e.uid}')"> ${m.worked ? '✅ Отработано' : '⬜ Отметить «Отработано»'} </button> <button onclick="openPair('${e.uid}')">✏️ Долг</button> <button onclick="toggleSkip('${e.uid}')">↩️ Убрать из пропусков</button> </div> </div>;
 }).join('');
 }
 function toggleWorked(uid) {
 state.meta[uid] = { ...(state.meta[uid] || {}), worked: !state.meta[uid]?.worked };
 save(); renderAll();
 }
-// === Вкладка «Предметы» + IndexedDB ===
+// === Предметы и IndexedDB ===
 function renderSubjs() {
 const map = {};
 for (const e of state.events) {
 if (!map[e.subj]) map[e.subj] = { total: 0, lec: 0, pract: 0, lab: 0 };
 map[e.subj].total++;
-if (state.meta[e.uid]?.skipped) {
-map[e.subj][e.type]++;
-}
+if (state.meta[e.uid]?.skipped) map[e.subj][e.type]++;
 }
 const names = Object.keys(map).sort();
 const box = document.getElementById('subjsList');
@@ -987,7 +539,30 @@ async function removeSubjFile(id) {
 await dbDeleteFile(id);
 await renderSubjFiles();
 }
-// === Навигация и настройки ===
+// === Бэкап и настройки ===
+function exportBackup() {
+const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+const a = document.createElement('a');
+a.href = URL.createObjectURL(blob);
+a.download = psu_skips_backup_${todayISO()}.json;
+a.click();
+}
+function importBackup(ev) {
+const f = ev.target.files[0];
+if (!f) return;
+const r = new FileReader();
+r.onload = () => {
+try {
+const parsed = JSON.parse(r.result);
+if (parsed && parsed.events && parsed.settings) {
+state = parsed;
+save(); renderAll();
+alert('Резервная копия восстановлена!');
+}
+} catch { alert('Ошибка чтения файла резервной копии.'); }
+};
+r.readAsText(f);
+}
 function tab(id, btn) {
 document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
 document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
@@ -1005,7 +580,7 @@ function setDate(val) {
 if (val) { curDate = val; renderSched(); }
 }
 function goToday() {
-curDate = new Date().toISOString().slice(0, 10);
+curDate = todayISO();
 renderSched();
 }
 function saveSettings() {
@@ -1028,6 +603,11 @@ renderSched();
 renderSkips();
 renderSubjs();
 }
+setInterval(() => {
+if (document.getElementById('v-sched').classList.contains('active')) {
+updateLiveBar(state.events.filter(e => e.date === curDate));
+}
+}, 30000);
 renderAll();
 </script>
 </body>
